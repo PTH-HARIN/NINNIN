@@ -177,20 +177,8 @@ async function findOrCreateRecord(db, token, ip) {
     if (!Array.isArray(record.transfers)) record.transfers = [];
     return { record, isNew: false };
   }
-  if (ip && db.ipMap[ip] && db.ipMap[ip].length === 1) {
-    const existingToken = db.ipMap[ip][0];
-    const existingRecord = db.records[existingToken];
-    if (existingRecord) {
-      const targetToken = token || existingToken;
-      if (targetToken !== existingToken) {
-        db.records[targetToken] = { ...existingRecord, token: targetToken };
-        linkIp(db, ip, targetToken);
-      }
-      db.records[targetToken].lastSeen = new Date().toISOString();
-      if (!Array.isArray(db.records[targetToken].transfers)) db.records[targetToken].transfers = [];
-      return { record: db.records[targetToken], isNew: false, migrated: true };
-    }
-  }
+  // IP addresses are shared by many devices and must never be used to merge records.
+  // A record is identified only by a browser token (header/cookie).
   const finalToken = token || generateToken();
   const location = await getIpLocation(ip);
   const record = {
@@ -226,7 +214,7 @@ app.set('trust proxy', true);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(UPLOADS_DIR));
-app.use('/images', express.static(path.join(__dirname, 'images')));
+app.use('/assets', express.static(path.join(__dirname, 'assets')));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
@@ -243,6 +231,7 @@ app.get('/api/qr', async (req, res) => {
   const { record, isNew, migrated } = await findOrCreateRecord(db, token, ip);
   saveDB(db);
 
+  res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Set-Cookie',
     `${COOKIE_NAME}=${encodeURIComponent(record.token)}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax`
   );
