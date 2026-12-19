@@ -27,7 +27,7 @@ const adminSessions = new Map();
 const PAYMENT_CONFIG = {
   bankId: process.env.BANK_ID,
   accountNo: process.env.BANK_ACCOUNT,
-  accountName: process.env.ACCOUNT_NAME,
+  accountName: process.env.BANK_ACCOUNT_NAME,
   template: process.env.BANK_TEMPLATE
 };
 
