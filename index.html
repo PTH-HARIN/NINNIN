@@ -153,6 +153,27 @@
     }
     .download-btn:active { transform: scale(0.98); }
 
+    .music-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #d62860, #e83e75);
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(214, 40, 96, 0.35);
+      cursor: pointer;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .music-btn:hover { transform: scale(1.05); }
+    .music-btn:active { transform: scale(0.94); }
+
     .unlocked-section {
       margin-top: 22px; background: #fff;
       border: 1px solid #f9d8e3; border-radius: 18px; padding: 16px;
@@ -274,6 +295,8 @@
       </div>
     </div>
   </div>
+  <audio id="Music" preload="auto"></audio>
+  <button class="music-btn" id="music-toggle" type="button" title="Bật nhạc" aria-label="Bật nhạc">♫</button>
 
   <script>
     const TOKEN_KEY = 'ninnin_device_token';
@@ -464,7 +487,7 @@
 
     async function loadQR() {
       const token = getDeviceToken();
-      const res = await fetch('/api/qr', { headers: { 'X-Device-Token': token } });
+      const res = await fetch('/api/qr', { cache: 'no-store', headers: { 'X-Device-Token': token } });
       const data = await res.json();
       if (data.token && data.token !== token) saveDeviceToken(data.token);
 
@@ -509,14 +532,14 @@
       }
 
       renderUnlockedMedia(data.unlockedMedia || []);
-      image = [
-        '/images/ninnin1.jpg',
-        '/images/ninnin2.jpg',
-        '/images/ninnin3.jpg',
-        '/images/ninnin4.jpg',
-        '/images/ninnin5.png',
+      images = [
+        '/assets/ninnin1.jpg',
+        '/assets/ninnin2.jpg',
+        '/assets/ninnin3.jpg',
+        '/assets/ninnin4.jpg',
+        '/assets/ninnin5.png',
       ];
-      renderSnow(image);
+      renderSnow(images);
     }
 
     async function downloadQR() {
@@ -525,6 +548,70 @@
 
     renderMoonFall();
     loadQR();
+    const songs = [
+      "/assets/song1.mp3",
+      "/assets/song2.mp3",
+      "/assets/song3.mp3",
+      "/assets/song4.mp3",
+      "/assets/song5.mp3",
+      "/assets/song6.mp3"
+    ];
+
+    const audio = document.getElementById("Music");
+    const musicToggle = document.getElementById("music-toggle");
+
+    let currentSong = -1;
+    let isPlaying = false;
+
+    function playRandomSong(shouldPlay = true) {
+      if (songs.length === 0) return;
+
+      let nextSong;
+
+      do {
+        nextSong = Math.floor(Math.random() * songs.length);
+      } while (songs.length > 1 && nextSong === currentSong);
+
+      currentSong = nextSong;
+
+      audio.src = songs[currentSong];
+      audio.load();
+
+      if (shouldPlay) {
+        audio.play().then(() => {
+          isPlaying = true;
+          musicToggle.textContent = "Ⅱ";
+          musicToggle.title = "Tạm dừng nhạc";
+          musicToggle.setAttribute("aria-label", "Tạm dừng nhạc");
+        }).catch(() => {
+          isPlaying = false;
+          musicToggle.textContent = "♫";
+          musicToggle.title = "Nhấn để bật nhạc";
+          musicToggle.setAttribute("aria-label", "Nhấn để bật nhạc");
+        });
+      }
+    }
+
+    musicToggle.addEventListener("click", () => {
+      if (isPlaying) {
+        audio.pause();
+        isPlaying = false;
+        musicToggle.textContent = "♫";
+        musicToggle.title = "Bật nhạc";
+        musicToggle.setAttribute("aria-label", "Bật nhạc");
+      } else {
+        if (!audio.src) playRandomSong(true);
+        else audio.play().then(() => {
+          isPlaying = true;
+          musicToggle.textContent = "Ⅱ";
+          musicToggle.title = "Tạm dừng nhạc";
+          musicToggle.setAttribute("aria-label", "Tạm dừng nhạc");
+        }).catch(() => {});
+      }
+    });
+
+    audio.addEventListener("ended", () => playRandomSong(true));
+    playRandomSong(false);
   </script>
 </body>
 </html>
