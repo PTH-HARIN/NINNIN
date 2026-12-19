@@ -12,19 +12,50 @@
       min-height: 100vh; display: flex; justify-content: center;
       padding: 24px 16px; color: #222; position: relative; overflow-x: hidden;
     }
-    .scroll-strip {
-      position: fixed; top: 0; bottom: 0; width: 130px;
-      overflow: hidden; pointer-events: none; z-index: 0;
-      opacity: 0.35; filter: blur(1px);
+    #snow-images {
+      position: fixed; inset: 0;
+      overflow: hidden; pointer-events: none; z-index: 3;
     }
-    .scroll-strip.left { left: 0; } .scroll-strip.right { right: 0; }
-    .scroll-track { display: flex; flex-direction: column; gap: 12px; animation: scrollDown 40s linear infinite; will-change: transform; }
-    .scroll-item { width: 130px; height: 180px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.1); flex-shrink: 0; }
-    .scroll-item img, .scroll-item video { width: 100%; height: 100%; object-fit: cover; }
-    @keyframes scrollDown { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+    .snow-image {
+      position: absolute; top: -90px;
+      width: var(--snow-size); height: var(--snow-size);
+      border-radius: 10px; object-fit: cover;
+      opacity: 0.72;
+      box-shadow: 0 4px 12px rgba(216, 43, 111, 0.16);
+      animation: snowFall var(--snow-duration) linear var(--snow-delay) infinite;
+      will-change: transform;
+    }
+    @keyframes snowFall {
+      0% { transform: translate3d(0, -90px, 0) rotate(-4deg); }
+      50% { transform: translate3d(var(--snow-sway), 50vh, 0) rotate(4deg); }
+      100% { transform: translate3d(var(--snow-sway-end), calc(100vh + 110px), 0) rotate(-2deg); }
+    }
+    #moon-fall {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .falling-moon {
+      position: absolute;
+      top: -70px;
+      width: var(--moon-size);
+      height: var(--moon-size);
+      color: #f6d98f;
+      opacity: 0.82;
+      filter: drop-shadow(0 3px 8px rgba(211, 170, 71, 0.35));
+      animation: moonFall var(--moon-duration) linear var(--moon-delay) infinite;
+      will-change: transform;
+    }
+    @keyframes moonFall {
+      0% { transform: translate3d(0, -70px, 0) rotate(-12deg); }
+      50% { transform: translate3d(var(--moon-sway), 50vh, 0) rotate(12deg); }
+      100% { transform: translate3d(var(--moon-sway-end), calc(100vh + 90px), 0) rotate(-8deg); }
+    }
     @media (max-width: 900px) {
-      .scroll-strip { width: 80px; opacity: 0.22; }
-      .scroll-item { width: 80px; height: 110px; }
+      .snow-image { opacity: 0.58; }
+      .falling-moon { opacity: 0.68; }
     }
 
     .outer-card {
@@ -59,14 +90,53 @@
     }
     .qr-img-box img { width: 100%; display: block; }
     .memo-tag { margin-top: 10px; font-weight: 700; font-size: 13px; color: #b91c55; }
-    .account-name { margin-top: 14px; font-size: 17px; font-weight: 800; text-transform: uppercase; }
+    .account-name { font-size: 17px; font-weight: 800; text-transform: uppercase; }
     .bank-name { font-size: 13px; color: #666; margin: 4px 0 8px; }
     .code-pill {
       display: inline-block; background: #fdf2f6; color: #c8235a;
       font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 8px;
     }
+    .copy-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+    .copy-row.memo-row {
+      display: flex;
+      margin: 5px auto 0;
+      font-weight: 700;
+      font-size: 13px;
+      color: #b91c55;
+    }
+    .copy-row.account-row {
+      display: flex;
+      margin: 0 auto;
+    }
+    .copy-btn {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #f2b4c8;
+      border-radius: 8px;
+      background: #fff;
+      color: #c8235a;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .copy-btn:hover { background: #fdf2f6; }
+    .copy-btn:active { transform: scale(0.92); }
+    .copy-btn.copied {
+      background: #e8f7ee;
+      border-color: #83c99e;
+      color: #238b50;
+    }
     .info-box {
-      margin-top: 18px; background: #fff7f9; border: 1px solid #fae1e8;
+      margin-top: -10px; background: #fff7f9; border: 1px solid #fae1e8;
       border-radius: 16px; padding: 16px; text-align: center;
     }
     .info-box h4 { color: #b91c55; font-size: 15px; margin-bottom: 8px; }
@@ -130,8 +200,8 @@
   </style>
 </head>
 <body>
-  <div class="scroll-strip left"><div class="scroll-track" id="scroll-left"></div></div>
-  <div class="scroll-strip right"><div class="scroll-track" id="scroll-right"></div></div>
+  <div id="snow-images" aria-hidden="true"></div>
+  <div id="moon-fall" aria-hidden="true"></div>
 
   <div class="outer-card">
     <div class="inner-card">
@@ -148,11 +218,20 @@
             <div class="qr-img-box">
               <img id="qr-image" src="" alt="QR Chuyển khoản" />
             </div>
-            <div class="memo-tag">Nội dung CK: <span id="memo-text">Đang tải...</span></div>
+            <div class="memo-tag copy-row memo-row">
+              <span>Nội dung CK: <span id="memo-text">Đang tải...</span></span>
+              <button class="copy-btn" type="button" onclick="copyValue('memo-text', this)" title="Sao chép nội dung CK" aria-label="Sao chép nội dung CK"></button>
+            </div>
           </div>
-          <div class="account-name" id="account-name">PHUNG TUAN HAI</div>
+          <div class="copy-row account-row">
+            <div class="account-name" id="account-name">PHUNG TUAN HAI</div>
+            <button class="copy-btn" type="button" onclick="copyValue('account-name', this)" title="Sao chép tên chủ tài khoản" aria-label="Sao chép tên chủ tài khoản"></button>
+          </div>
           <div class="bank-name">Ngân Hàng: <span id="bank-name">MBBANK</span></div>
-          <div class="code-pill" id="account-no">Đang tải mã...</div>
+          <div class="copy-row">
+            <div class="code-pill" id="account-no">Đang tải mã...</div>
+            <button class="copy-btn" type="button" onclick="copyValue('account-no', this)" title="Sao chép số tài khoản" aria-label="Sao chép số tài khoản"></button>
+          </div>
         </div>
 
         <div class="info-box">
@@ -200,6 +279,7 @@
     const TOKEN_KEY = 'ninnin_device_token';
     const COOKIE_NAME = 'ninnin_token';
     const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+    var image = [];
 
     function getDeviceToken() {
       try {
@@ -231,22 +311,109 @@
     }
     function fmtMoney(n) { return (Number(n) || 0).toLocaleString('vi-VN') + ' đ'; }
 
-    function renderScroll(mediaList) {
-      const left = document.getElementById('scroll-left');
-      const right = document.getElementById('scroll-right');
-      if (!mediaList || mediaList.length === 0) { left.innerHTML = ''; right.innerHTML = ''; return; }
-      const buildItem = (m) => {
-        if (m.type === 'video') {
-          return `<div class="scroll-item"><video src="${m.url}" muted autoplay loop playsinline preload="metadata"></video></div>`;
-        }
-        return `<div class="scroll-item"><img src="${m.url}" loading="lazy" alt="" /></div>`;
-      };
-      const items = mediaList.map(buildItem);
-      left.innerHTML = items.concat(items).join('');
-      right.innerHTML = items.slice().reverse().concat(items.slice().reverse()).join('');
-      const duration = Math.max(20, mediaList.length * 6);
-      left.style.animationDuration = duration + 's';
-      right.style.animationDuration = duration + 's';
+    const COPY_ICON = `
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="11" height="11" rx="2"/>
+        <path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/>
+      </svg>
+    `;
+    const CHECK_ICON = `
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    `;
+
+    document.querySelectorAll('.copy-btn').forEach(button => {
+      button.innerHTML = COPY_ICON;
+    });
+
+    async function copyText(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+    }
+
+    async function copyValue(elementId, button) {
+      const value = (document.getElementById(elementId)?.textContent || '').trim();
+      if (!value) return;
+      try {
+        await copyText(value);
+        button.innerHTML = CHECK_ICON;
+        button.classList.add('copied');
+        button.setAttribute('title', 'Đã sao chép');
+        window.setTimeout(() => {
+          button.innerHTML = COPY_ICON;
+          button.classList.remove('copied');
+          button.setAttribute('title', 'Sao chép');
+        }, 1500);
+      } catch {
+        button.setAttribute('title', 'Không thể sao chép');
+      }
+    }
+
+    function renderSnow(imageList) {
+      const snowContainer = document.getElementById('snow-images');
+      snowContainer.innerHTML = '';
+      if (!imageList || imageList.length === 0) return;
+
+      const count = Math.min(24, Math.max(10, imageList.length * 3));
+      for (let i = 0; i < count; i++) {
+        const img = document.createElement('img');
+        img.className = 'snow-image';
+        img.src = imageList[i % imageList.length];
+        img.loading = 'lazy';
+
+        const size = 34 + Math.round(Math.random() * 26);
+        const duration = 12 + Math.round(Math.random() * 10);
+        const delay = -(Math.random() * duration);
+        const left = Math.random() * 100;
+        const sway = -45 + Math.round(Math.random() * 90);
+
+        img.style.left = left + '%';
+        img.style.setProperty('--snow-size', size + 'px');
+        img.style.setProperty('--snow-duration', duration + 's');
+        img.style.setProperty('--snow-delay', delay + 's');
+        img.style.setProperty('--snow-sway', sway + 'px');
+        img.style.setProperty('--snow-sway-end', Math.round(sway * -0.35) + 'px');
+        snowContainer.appendChild(img);
+      }
+    }
+
+    function renderMoonFall() {
+      const moonContainer = document.getElementById('moon-fall');
+      moonContainer.innerHTML = '';
+
+      for (let i = 0; i < 16; i++) {
+        const moon = document.createElement('div');
+        moon.className = 'falling-moon';
+        moon.innerHTML = `
+          <svg viewBox="0 0 64 64" width="100%" height="100%" fill="none" aria-hidden="true">
+            <path d="M47 10.5C38.4 14 32.2 22.4 32.2 32.2c0 9.8 6.2 18.2 14.8 21.7A27.5 27.5 0 1 1 47 10.5Z" fill="currentColor"/>
+            <circle cx="48" cy="17" r="2.2" fill="#fff3c4" opacity=".9"/>
+          </svg>
+        `;
+
+        const size = 22 + Math.round(Math.random() * 24);
+        const duration = 10 + Math.round(Math.random() * 9);
+        const sway = -55 + Math.round(Math.random() * 110);
+        moon.style.left = (Math.random() * 100) + '%';
+        moon.style.setProperty('--moon-size', size + 'px');
+        moon.style.setProperty('--moon-duration', duration + 's');
+        moon.style.setProperty('--moon-delay', -(Math.random() * duration) + 's');
+        moon.style.setProperty('--moon-sway', sway + 'px');
+        moon.style.setProperty('--moon-sway-end', Math.round(sway * -0.4) + 'px');
+        moonContainer.appendChild(moon);
+      }
     }
 
     function renderUnlockedMedia(list) {
@@ -342,13 +509,21 @@
       }
 
       renderUnlockedMedia(data.unlockedMedia || []);
-      renderScroll(data.allMedia || []);
+      image = [
+        '/images/ninnin1.jpg',
+        '/images/ninnin2.jpg',
+        '/images/ninnin3.jpg',
+        '/images/ninnin4.jpg',
+        '/images/ninnin5.png',
+      ];
+      renderSnow(image);
     }
 
     async function downloadQR() {
         window.location.href = '/api/qr/download';
     }
 
+    renderMoonFall();
     loadQR();
   </script>
 </body>
