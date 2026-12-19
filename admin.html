@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - Tini QR</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f5f7fa; padding: 16px; color: #222; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    h1 { font-size: 22px; margin-bottom: 16px; color: #c8235a; display: flex; align-items: center; gap: 8px; }
+    h2 { font-size: 16px; margin-bottom: 12px; color: #333; display: flex; align-items: center; gap: 8px; }
+    input, button, select { padding: 10px 14px; border-radius: 8px; border: 1px solid #ddd; font-size: 14px; font-family: inherit; }
+    input:focus { outline: none; border-color: #d62860; }
+    button { background: #d62860; color: #fff; border: none; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    button:hover { opacity: 0.9; }
+    button.ghost { background: #eee; color: #333; }
+    button.danger { background: #e53935; }
+    button.small { padding: 6px 10px; font-size: 12px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .row > input[type="text"], .row > input[type="password"], .row > input[type="number"] { flex: 1; min-width: 120px; }
+    .hidden { display: none !important; }
+    .error { color: #e53935; font-size: 13px; margin-top: 8px; }
+    .success { color: #2e7d32; font-size: 13px; margin-top: 8px; }
+    .hint { font-size: 12px; color: #888; }
+
+    .milestone-group {
+      border: 1px solid #f0d8e0; border-radius: 12px;
+      padding: 12px; margin-bottom: 12px; background: #fff;
+    }
+    .milestone-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; padding-bottom: 8px;
+      border-bottom: 1px solid #f5e3ea;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .milestone-header h3 {
+      font-size: 15px; color: #c8235a;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .milestone-header .count {
+      background: #fdf2f6; color: #c8235a;
+      font-size: 12px; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px;
+    }
+    .milestone-header .actions {
+      display: flex; gap: 8px; align-items: center;
+    }
+    .media-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .media-tile {
+      position: relative; aspect-ratio: 1;
+      border-radius: 10px; overflow: hidden;
+      background: #eee; border: 1px solid #e5e5e5;
+    }
+    .media-tile img, .media-tile video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .media-tile .del-btn {
+      position: absolute; top: 6px; right: 6px;
+      width: 32px; height: 32px;
+      background: rgba(229, 57, 53, 0.9); color: #fff;
+      border: none; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0;
+    }
+    .media-tile .del-btn:hover { background: #c62828; }
+    .media-tile .tile-meta {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.8));
+      color: #fff; padding: 18px 6px 4px;
+      font-size: 11px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .media-tile .type-badge {
+      position: absolute; top: 6px; left: 6px;
+      background: rgba(0,0,0,0.6); color: #fff;
+      font-size: 10px; padding: 2px 6px; border-radius: 6px;
+      font-weight: 700;
+    }
+    .empty-note { font-size: 13px; color: #999; text-align: center; padding: 12px 0; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+    th { background: #fafafa; font-weight: 600; }
+    .memo { font-family: monospace; background: #fdf2f6; padding: 2px 6px; border-radius: 4px; color: #c8235a; font-size: 12px; display: inline-block; }
+    .amount { font-weight: 700; color: #c8235a; }
+    .transfer-list { font-size: 12px; color: #555; margin-top: 4px; max-height: 130px; overflow-y: auto; }
+    .transfer-list .t { padding: 2px 0; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+    .transfer-list .t button { padding: 2px 6px; font-size: 11px; }
+    .transfer-list .t .t-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .webhook-box {
+      background: #f8f9fa; border-radius: 10px; padding: 12px;
+      font-family: monospace; font-size: 12px;
+      white-space: pre-wrap; word-break: break-all;
+      border: 1px solid #e5e5e5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="login-view" class="card">
+      <h1>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        Admin Login
+      </h1>
+      <div class="row"><input id="username" type="text" placeholder="Username" autocomplete="username" /></div>
+      <div class="row"><input id="password" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" /></div>
+      <div class="row">
+        <button onclick="login()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+            <polyline points="10 17 15 12 10 7"/>
+            <line x1="15" y1="12" x2="3" y2="12"/>
+          </svg>
+          Đăng nhập
+        </button>
+      </div>
+      <div id="login-error" class="error hidden"></div>
+    </div>
+
+    <div id="admin-view" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h1 style="margin:0;">Trang quản trị</h1>
+          <button class="ghost" onclick="logout()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          SePay Webhook
+        </h2>
+        <div class="webhook-box" id="sepay-info">Đang tải...</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Upload media mới
+        </h2>
+        <div class="row">
+          <input type="file" id="file-input" accept="image/*,video/*" multiple />
+        </div>
+        <div class="hint" style="margin-bottom:8px;">Chọn nhiều ảnh/video cùng lúc — tất cả sẽ gắn vào 1 mốc.</div>
+        <div class="row">
+          <input id="milestone-input" type="number" placeholder="Mốc tiền (VNĐ)" min="0" step="1000" />
+          <input id="title-input" type="text" placeholder="Tiêu đề chung (tuỳ chọn)" />
+          <button onclick="uploadMedia()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Upload
+          </button>
+        </div>
+        <div id="upload-status"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <polyline points="21 15 16 10 5 21"/>
+          </svg>
+          Media theo mốc
+        </h2>
+        <div id="media-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          Người ủng hộ
+        </h2>
+        <p style="font-size:12px;color:#888;margin-bottom:10px;">
+          Tháng hiện tại: <strong id="current-ym"></strong> · Tổng tháng này: <strong id="total-month-all" style="color:#c8235a;"></strong>
+        </p>
+        <p class="hint" style="margin-bottom:10px;">
+          Tiền tự động cộng từ SePay webhook. Chỉ xoá giao dịch khi bị trùng/sai.
+        </p>
+        <div id="records-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function escapeHtml(s) {
+      return (s || '').toString().replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+    function fmtMoney(n) { return (Number(n) || 0).toLocaleString('vi-VN') + ' đ'; }
+
+    const ICON_TRASH = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+
+    async function checkAuth() {
+      const res = await fetch('/api/admin/check');
+      const data = await res.json();
+      if (data.isAdmin) showAdmin();
+      else {
+        document.getElementById('login-view').classList.remove('hidden');
+        document.getElementById('admin-view').classList.add('hidden');
+      }
+    }
+
+    function showAdmin() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('admin-view').classList.remove('hidden');
+      loadSepayInfo();
+      loadMedia();
+      loadRecords();
+    }
+
+    async function login() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.ok) showAdmin();
+      else {
+        errEl.textContent = data.error || 'Đăng nhập thất bại';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    async function logout() {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    async function loadSepayInfo() {
+      const res = await fetch('/api/admin/sepay-info');
+      const data = await res.json();
+      const el = document.getElementById('sepay-info');
+      el.textContent =
+`Webhook URL: ${data.webhookUrl}
+Method: POST
+Auth Header: ${data.authHeader}
+API Key đã cấu hình: ${data.keyConfigured ? 'Có (✓)' : 'Chưa — set SEPAY_API_KEY khi chạy server'}
+
+Hướng dẫn SePay:
+1. Vào SePay Dashboard → Webhooks → Thêm webhook
+2. Dán Webhook URL ở trên
+3. Chọn auth: API Key → nhập cùng key với SEPAY_API_KEY
+4. Lưu → SePay sẽ POST mỗi khi có giao dịch vào`;
+    }
+
+    async function uploadMedia() {
+      const input = document.getElementById('file-input');
+      const files = Array.from(input.files || []);
+      const milestone = document.getElementById('milestone-input').value;
+      const title = document.getElementById('title-input').value.trim();
+      const statusEl = document.getElementById('upload-status');
+      statusEl.textContent = '';
+      statusEl.className = '';
+
+      if (files.length === 0) { statusEl.textContent = 'Vui lòng chọn ít nhất 1 file'; statusEl.className = 'error'; return; }
+      if (!milestone || Number(milestone) < 0) { statusEl.textContent = 'Vui lòng nhập mốc tiền hợp lệ'; statusEl.className = 'error'; return; }
+
+      statusEl.textContent = `Đang upload ${files.length} file...`;
+
+      const fd = new FormData();
+      files.forEach(f => fd.append('files', f));
+      fd.append('milestone', milestone);
+      fd.append('title', title);
+
+      try {
+        const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.ok) {
+          statusEl.textContent = `Đã upload ${data.count} file vào mốc ${fmtMoney(milestone)}`;
+          statusEl.className = 'success';
+          input.value = '';
+          document.getElementById('milestone-input').value = '';
+          document.getElementById('title-input').value = '';
+          loadMedia();
+        } else {
+          statusEl.textContent = data.error || 'Upload thất bại';
+          statusEl.className = 'error';
+        }
+      } catch (e) {
+        statusEl.textContent = 'Lỗi kết nối: ' + e.message;
+        statusEl.className = 'error';
+      }
+    }
+
+    async function loadMedia() {
+      const res = await fetch('/api/admin/media');
+      const data = await res.json();
+      const container = document.getElementById('media-list');
+      if (!data.groups || data.groups.length === 0) {
+        container.innerHTML = '<div class="empty-note">Chưa có media nào</div>';
+        return;
+      }
+      container.innerHTML = data.groups.map(g => {
+        const tiles = g.media.map(m => {
+          const inner = m.type === 'video'
+            ? `<video src="${m.url}" muted preload="metadata"></video>`
+            : `<img src="${m.url}" alt="" />`;
+          return `
+            <div class="media-tile">
+              ${inner}
+              <span class="type-badge">${m.type.toUpperCase()}</span>
+              <button class="del-btn" onclick="deleteMedia('${m.id}')" title="Xóa media này">
+                ${ICON_TRASH}
+              </button>
+              <div class="tile-meta">${escapeHtml(m.title || m.originalName)}</div>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div class="milestone-group">
+            <div class="milestone-header">
+              <h3>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M12 6v6l4 2"/>
+                </svg>
+                Mốc ${fmtMoney(g.milestone)}
+              </h3>
+              <div class="actions">
+                <span class="count">${g.count} media</span>
+                <button class="danger small" onclick="deleteGroup(${g.milestone}, ${g.count})" title="Xoá toàn bộ media của mốc này">
+                  ${ICON_TRASH}
+                  Xoá cả nhóm
+                </button>
+              </div>
+            </div>
+            <div class="media-grid">${tiles}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function deleteMedia(id) {
+      if (!confirm('Bạn có chắc muốn xóa media này?')) return;
+      await fetch('/api/admin/media/' + id, { method: 'DELETE' });
+      loadMedia();
+    }
+
+    async function deleteGroup(milestone, count) {
+      if (!confirm(`Xoá toàn bộ ${count} media ở mốc ${fmtMoney(milestone)}?\nHành động này không thể hoàn tác.`)) return;
+      const res = await fetch('/api/admin/media/group/' + milestone, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.ok) {
+        loadMedia();
+      } else {
+        alert('Lỗi: ' + (data.error || 'Không rõ'));
+      }
+    }
+
+    async function loadRecords() {
+      const res = await fetch('/api/admin/records');
+      const data = await res.json();
+      document.getElementById('current-ym').textContent = data.yearMonth;
+      const totalMonthAll = (data.records || []).reduce((s, r) => s + (r.monthlyPaid || 0), 0);
+      document.getElementById('total-month-all').textContent = fmtMoney(totalMonthAll);
+
+      const container = document.getElementById('records-list');
+      if (!data.records || data.records.length === 0) {
+        container.innerHTML = '<div class="empty-note">Chưa có người ủng hộ</div>';
+        return;
+      }
+      const rows = data.records.map(r => {
+        const transferRows = (r.transfers || []).map((t, i) => `
+          <div class="t">
+            <span class="t-info">+${fmtMoney(t.amount)} · ${new Date(t.date).toLocaleString('vi-VN')}${t.gateway ? ' · ' + escapeHtml(t.gateway) : ''}${t.note ? ' · ' + escapeHtml(t.note) : ''}</span>
+            <button class="danger" onclick="deleteTransfer('${r.token}', ${i})" title="Xoá giao dịch">${ICON_TRASH}</button>
+          </div>
+        `).join('') || '<div style="color:#bbb;font-size:11px;">Chưa có giao dịch</div>';
+
+        return `
+          <tr>
+            <td><span class="memo">${escapeHtml(r.memo)}</span></td>
+            <td>${escapeHtml(r.ip)}<br><span style="font-size:11px;color:#888;">${escapeHtml(r.location || '')}</span></td>
+            <td>
+              <div class="amount">Tháng này: ${fmtMoney(r.monthlyPaid)}</div>
+              <div style="font-size:11px;color:#888;">Tổng: ${fmtMoney(r.totalPaid)}</div>
+              <div class="transfer-list">${transferRows}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Memo</th><th>IP / Vị trí</th><th>Giao dịch (SePay)</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    async function deleteTransfer(token, index) {
+      if (!confirm('Xóa giao dịch này?')) return;
+      await fetch(`/api/admin/records/${token}/transfer/${index}`, { method: 'DELETE' });
+      loadRecords();
+    }
+
+    checkAuth();
+  </script>
+</body>
+</html>
