@@ -226,6 +226,7 @@ app.set('trust proxy', true);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/uploads', express.static(UPLOADS_DIR));
+app.use('/images', express.static(path.join(__dirname, 'images')));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
@@ -247,8 +248,8 @@ app.get('/api/qr', async (req, res) => {
   );
 
   const qrUrl =
-    `https://img.vietqr.io/image/${PAYMENT_CONFIG.bankId}-${PAYMENT_CONFIG.accountNo}-${PAYMENT_CONFIG.template}.png` +
-    `?addInfo=${encodeURIComponent(record.memo)}&accountName=${encodeURIComponent(PAYMENT_CONFIG.accountName)}`;
+    `https://vietqr.app/img?bank=${PAYMENT_CONFIG.bankId}&acc=${PAYMENT_CONFIG.accountNo}&template=${PAYMENT_CONFIG.template}` +
+    `&des=${encodeURIComponent(record.memo)}&holder=${encodeURIComponent(PAYMENT_CONFIG.accountName)}&fullacc=false&showinfo=true`;
 
   const monthlyPaid = getMonthlyTotal(record);
   const totalPaid = getTotal(record);
@@ -296,8 +297,8 @@ app.get('/api/qr/download', async (req, res) => {
   saveDB(db);
 
   const qrUrl =
-    `https://img.vietqr.io/image/${PAYMENT_CONFIG.bankId}-${PAYMENT_CONFIG.accountNo}-${PAYMENT_CONFIG.template}.png` +
-    `?addInfo=${encodeURIComponent(record.memo)}&accountName=${encodeURIComponent(PAYMENT_CONFIG.accountName)}`;
+    `https://vietqr.app/img?bank=${PAYMENT_CONFIG.bankId}&acc=${PAYMENT_CONFIG.accountNo}&template=${PAYMENT_CONFIG.template}` +
+    `&des=${encodeURIComponent(record.memo)}&holder=${encodeURIComponent(PAYMENT_CONFIG.accountName)}&fullacc=false&showinfo=true`;
 
   try {
       const response = await fetch(qrUrl);
@@ -533,7 +534,7 @@ app.get('/api/admin/sepay-info', (req, res) => {
   });
 });
 
-app.listen(PORT, async () => {
+app.listen(PORT, '0.0.0.0', async () => {
   console.log(`SePay webhook: POST /api/webhook/sepay`);
   if (SEPAY_API_KEY === 'CHANGE_ME_SEPAY_API_KEY') {
     console.log('Chưa set SEPAY_API_KEY — webhook sẽ luôn trả 401!');
